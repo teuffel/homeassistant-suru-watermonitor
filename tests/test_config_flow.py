@@ -37,8 +37,8 @@ async def test_user_flow_success(hass: HomeAssistant) -> None:
     assert result["data"] == USER_INPUT
 
 
-async def test_user_flow_invalid_auth(hass: HomeAssistant) -> None:
-    api = _api(login={"side_effect": SuruAuthError})
+async def test_user_flow_invalid_auth(hass: HomeAssistant, caplog) -> None:
+    api = _api(login={"side_effect": SuruAuthError("Unexpected challenge: SMS_MFA")})
     with patch(_PATCH, return_value=api):
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
@@ -48,6 +48,7 @@ async def test_user_flow_invalid_auth(hass: HomeAssistant) -> None:
         )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_auth"}
+    assert "Unexpected challenge: SMS_MFA" in caplog.text
 
 
 async def test_user_flow_cannot_connect(hass: HomeAssistant) -> None:

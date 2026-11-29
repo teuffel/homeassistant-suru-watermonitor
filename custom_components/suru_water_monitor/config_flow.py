@@ -46,9 +46,11 @@ class SuruConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             await api.async_login()
             await api.async_get_units()
-        except SuruAuthError:
+        except SuruAuthError as err:
+            _LOGGER.warning("SURU login rejected: %s", err)
             return {"base": "invalid_auth"}
-        except SuruError:
+        except SuruError as err:
+            _LOGGER.warning("SURU login failed: %s", err)
             return {"base": "cannot_connect"}
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Unexpected error while validating credentials")
