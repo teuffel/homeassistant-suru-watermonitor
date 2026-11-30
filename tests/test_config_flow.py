@@ -37,6 +37,21 @@ async def test_user_flow_success(hass: HomeAssistant) -> None:
     assert result["data"] == USER_INPUT
 
 
+async def test_user_flow_lowercases_email(hass: HomeAssistant) -> None:
+    with patch(_PATCH, return_value=_api()) as api_cls, patch(
+        "custom_components.suru_water_monitor.async_setup_entry", return_value=True
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**USER_INPUT, CONF_EMAIL: " U@Example-Site.eu "}
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_EMAIL] == "u@example-site.eu"
+    assert api_cls.call_args.args[1] == "u@example-site.eu"
+
+
 async def test_user_flow_invalid_auth(hass: HomeAssistant, caplog) -> None:
     api = _api(login={"side_effect": SuruAuthError("Unexpected challenge: SMS_MFA")})
     with patch(_PATCH, return_value=api):

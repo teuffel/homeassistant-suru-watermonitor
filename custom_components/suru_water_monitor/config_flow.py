@@ -62,8 +62,10 @@ class SuruConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            email = user_input[CONF_EMAIL].strip()
-            await self.async_set_unique_id(email.lower())
+            # The SURU Cognito pool stores usernames in lower case and is
+            # case-sensitive, so "Foo@Bar.eu" would be "User does not exist" (#4).
+            email = user_input[CONF_EMAIL].strip().lower()
+            await self.async_set_unique_id(email)
             self._abort_if_unique_id_configured()
             errors = await self._validate(email, user_input[CONF_PASSWORD])
             if not errors:
